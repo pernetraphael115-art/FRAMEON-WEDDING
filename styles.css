@@ -1651,6 +1651,11 @@ p {
   font-size: 0.925rem;
 }
 
+.form-status.is-error {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
 /* Footer */
 .site-footer {
   background: var(--bg-soft);

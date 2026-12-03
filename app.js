@@ -464,9 +464,12 @@
     emailInput?.addEventListener('input', clearContactChannelError);
     telInput?.addEventListener('input', clearContactChannelError);
 
-    form.addEventListener('submit', (e) => {
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const defaultSubmitLabel = submitBtn?.textContent || 'Envoyer';
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (form.website && form.website.value) return; // honeypot
+      if ((form.website && form.website.value) || form.botcheck?.checked) return; // honeypot
 
       if (emailInput && telInput) {
         const hasEmail = emailInput.value.trim().length > 0;
@@ -481,25 +484,90 @@
       }
 
       const data = new FormData(form);
-      const nom = data.get('nom') || '';
-      const prenom = data.get('prenom') || '';
-      const email = data.get('email') || 'Non renseigné';
-      const telephone = data.get('telephone') || 'Non renseigné';
-      const date = data.get('date') || 'Non précisée';
-      const formule = data.get('formule') || 'Non précisée';
-      const options = data.get('options') || 'Aucune';
-      const message = data.get('message') || '';
+      const nom = String(data.get('nom') || '').trim();
+      const prenom = String(data.get('prenom') || '').trim();
+      const rawEmail = String(data.get('email') || '').trim();
+      const email = rawEmail || 'Non renseigné';
+      const telephone = String(data.get('telephone') || '').trim() || 'Non renseigné';
+      const date = String(data.get('date') || '').trim() || 'Non précisée';
+      const formule = String(data.get('formule') || '').trim() || 'Non précisée';
+      const options = String(data.get('options') || '').trim() || 'Aucune';
+      const message = String(data.get('message') || '').trim();
 
-      const subject = encodeURIComponent(`Demande mariage — ${prenom} ${nom} (${formule})`);
-      const body = encodeURIComponent(
-        `Bonjour Matthis & Raphaël,\n\nNom : ${prenom} ${nom}\nEmail : ${email}\nTéléphone : ${telephone}\nDate / Lieu : ${date}\nFormule souhaitée : ${formule}\nOptions : ${options}\n\nMessage :\n${message}`
-      );
+      const payload = {
+        access_key: String(data.get('access_key') || 'b4b9c2c3-71c1-4ae4-8bd9-2d0d72a4bf00'),
+        subject: `Demande mariage — ${prenom} ${nom} (${formule})`.trim(),
+        from_name: `${prenom} ${nom}`.trim() || 'FrameOn Wedding',
+        Nom: `${prenom} ${nom}`.trim(),
+        Email: email,
+        Telephone: telephone,
+        'Date / Lieu': date,
+        'Formule souhaitee': formule,
+        Options: options,
+        Message: message,
+        botcheck: ''
+      };
+      if (rawEmail) payload.replyto = rawEmail;
 
-      formStatus.hidden = false;
-      formStatus.innerHTML =
-        `Merci ${prenom ? prenom : ''} ! Votre demande est prête. ` +
-        `<a href="mailto:raphael@frameonws.com?cc=matthis@frameonws.com&subject=${subject}&body=${body}" style="text-decoration:underline;font-weight:600;">Cliquez ici pour l'envoyer via votre messagerie</a> ` +
-        `ou réservez directement un appel découverte de 15 min.`;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Envoi en cours…';
+      }
+      if (formStatus) {
+        formStatus.hidden = true;
+        formStatus.classList.remove('is-error');
+        formStatus.textContent = '';
+      }
+
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok || !result.success) {
+          throw new Error(result.message || 'Erreur lors de l’envoi');
+        }
+
+        form.reset();
+        form.querySelectorAll('input, select, textarea').forEach((el) => {
+          if (el.name !== 'website' && el.type !== 'hidden' && el.type !== 'checkbox') {
+            el.classList.remove('user-invalid-fallback');
+            el.setAttribute('aria-invalid', 'false');
+            linkError(el, false);
+          }
+        });
+
+        if (formStatus) {
+          formStatus.hidden = false;
+          formStatus.textContent = `Merci${prenom ? ` ${prenom}` : ''} ! Votre demande a bien été envoyée. Nous vous répondons très rapidement (vous pouvez aussi réserver un appel découverte de 15 min).`;
+        }
+      } catch (_err) {
+        const subject = encodeURIComponent(`Demande mariage — ${prenom} ${nom} (${formule})`);
+        const body = encodeURIComponent(
+          `Bonjour,\n\nNom : ${prenom} ${nom}\nEmail : ${email}\nTéléphone : ${telephone}\nDate / Lieu : ${date}\nFormule souhaitée : ${formule}\nOptions : ${options}\n\nMessage :\n${message}`
+        );
+        if (formStatus) {
+          formStatus.hidden = false;
+          formStatus.classList.add('is-error');
+          formStatus.textContent = "L'envoi automatique n'a pas abouti pour le moment. Vous pouvez réessayer ou ";
+          const link = document.createElement('a');
+          link.href = `mailto:raphael@frameonws.com?subject=${subject}&body=${body}`;
+          link.textContent = "l'envoyer directement par email";
+          link.style.textDecoration = 'underline';
+          link.style.fontWeight = '600';
+          formStatus.append(link, '.');
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = defaultSubmitLabel;
+        }
+      }
     });
   }
 })();
