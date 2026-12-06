@@ -544,7 +544,7 @@
 
         if (formStatus) {
           formStatus.hidden = false;
-          formStatus.textContent = `Merci${prenom ? ` ${prenom}` : ''} ! Votre demande a bien été envoyée. Nous vous répondons très rapidement (vous pouvez aussi réserver un appel découverte de 15 min).`;
+          formStatus.textContent = `Merci${prenom ? ` ${prenom}` : ''} ! Votre demande a bien été envoyée. Nous vous répondons très rapidement (vous pouvez aussi réserver un appel découverte de 30 min).`;
         }
       } catch (_err) {
         const subject = encodeURIComponent(`Demande mariage — ${prenom} ${nom} (${formule})`);
@@ -568,6 +568,93 @@
           submitBtn.textContent = defaultSubmitLabel;
         }
       }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     6. Cal.com Discovery Call Booking (Modal & In-page Section)
+     ------------------------------------------------------------------------ */
+  const DEFAULT_CAL_LINK = 'matthis-pernet-frameon/appel-decouverte-frameon-wedding';
+  let calBooted = false;
+
+  const ensureCal = () => {
+    if (calBooted) return;
+    calBooted = true;
+    (function (C, A, L) {
+      const p = (a, ar) => { a.q.push(ar); };
+      const d = C.document;
+      C.Cal = C.Cal || function () {
+        const cal = C.Cal;
+        const ar = arguments;
+        if (!cal.loaded) {
+          cal.ns = {};
+          cal.q = cal.q || [];
+          d.head.appendChild(d.createElement('script')).src = A;
+          cal.loaded = true;
+        }
+        if (ar[0] === L) {
+          const api = function () { p(api, arguments); };
+          const namespace = ar[1];
+          api.q = api.q || [];
+          if (typeof namespace === 'string') {
+            cal.ns[namespace] = cal.ns[namespace] || api;
+            p(cal.ns[namespace], ar);
+            p(cal, ['initNamespace', namespace]);
+          } else {
+            p(cal, ar);
+          }
+          return;
+        }
+        p(cal, ar);
+      };
+    })(window, 'https://app.cal.com/embed/embed.js', 'init');
+
+    window.Cal('init', { origin: 'https://app.cal.com' });
+    window.Cal('ui', {
+      theme: 'light',
+      styles: { branding: { brandColor: '#c8a46a' } },
+      cssVarsPerTheme: {
+        light: { 'cal-brand': '#c8a46a', 'cal-brand-emphasis': '#000000' },
+      },
+      hideEventTypeDetails: true,
+      showTimezoneWhenEventDetailsHidden: true,
+      layout: 'month_view',
+    });
+  };
+
+  const openCalModal = (calLink = DEFAULT_CAL_LINK) => {
+    if (contactDialog?.open) contactDialog.close();
+    ensureCal();
+    window.Cal('modal', {
+      calLink,
+      config: { theme: 'light', layout: 'month_view' },
+    });
+  };
+
+  document.querySelectorAll('[data-open-cal-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openCalModal(btn.dataset.calLink || DEFAULT_CAL_LINK);
+    });
+  });
+
+  const bookingBtn = document.querySelector('[data-load-wedding-booking]');
+  if (bookingBtn) {
+    bookingBtn.addEventListener('click', () => {
+      const calLink = bookingBtn.dataset.calLink || DEFAULT_CAL_LINK;
+      if (window.innerWidth < 860) {
+        openCalModal(calLink);
+        return;
+      }
+      const container = document.querySelector('[data-wedding-booking]');
+      if (!container) return;
+      ensureCal();
+      container.innerHTML = '<div id="cal-wedding-inline" class="cal-inline-widget" aria-label="Agenda de prise de rendez-vous"></div>';
+      window.Cal('inline', {
+        elementOrSelector: '#cal-wedding-inline',
+        calLink,
+        layout: 'month_view',
+        config: { theme: 'light', layout: 'month_view' },
+      });
     });
   }
 })();
