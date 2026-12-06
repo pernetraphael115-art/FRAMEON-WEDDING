@@ -234,7 +234,7 @@
     video: {
       title: 'Vidéo — Film de mariage',
       items: [
-        '2 vidéastes le jour du mariage',
+        '2 vidéastes le jour du mariage pour ne rater aucun instant : préparatifs filmés en parallèle, deux angles simultanés lors des temps forts et réactions de vos proches captées sur le vif',
         'Présence tout au long du mariage',
         'Film de mariage dans le style de votre choix',
         'Étalonnage cinéma & montage soigné',
@@ -243,7 +243,7 @@
     duo: {
       title: 'Signature — Photo & Vidéo',
       items: [
-        '2 vidéastes + 1 photographe le jour du mariage',
+        '2 vidéastes + 1 photographe le jour du mariage (3 créatifs dédiés) pour couvrir les préparatifs en parallèle, filmer chaque moment fort sous deux angles et capturer toutes les émotions sur le vif',
         'Présence continue des préparatifs à la soirée',
         'Photos de groupe & séance « Love » des mariés le jour J',
         'Minimum 500 photos éditées & galerie privée en ligne',
