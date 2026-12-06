@@ -1122,8 +1122,17 @@ p {
 
 .step-heading h3 {
   font-family: var(--font-serif);
-  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-  letter-spacing: 0.04em;
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.options-panel .step-connector {
+  margin-block: 1.75rem 1.25rem;
+}
+
+.quote-step-header {
+  margin-block-end: 1.25rem;
 }
 
 .step-connector {
@@ -1165,7 +1174,7 @@ p {
 
 /* Récapitulatif dynamique animé */
 .quote-summary {
-  margin-block-start: 2rem;
+  margin-block-start: 0;
   padding: 1.75rem 2rem;
   background: var(--bg-white);
   border: 1px solid var(--gold);
