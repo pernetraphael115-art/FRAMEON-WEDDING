@@ -393,15 +393,14 @@
 
     const syncAria = (el, announce = false) => {
       if (!el.matches?.('input, select, textarea')) return;
-      if (el.name === 'website') return; // honeypot
+      if (el.name === 'website' || el.name === 'botcheck') return; // honeypot
 
-      const invalid = supportsUserInvalid
-        ? el.matches(':user-invalid')
-        : (dirtyState.get(el)?.hasBlurred && !el.validity.valid);
+      const state = dirtyState.get(el);
+      const invalid =
+        !el.validity.valid &&
+        Boolean(state?.hasSubmittedInvalid || (supportsUserInvalid ? el.matches(':user-invalid') : state?.hasBlurred));
 
-      if (!supportsUserInvalid) {
-        el.classList.toggle('user-invalid-fallback', Boolean(invalid));
-      }
+      el.classList.toggle('user-invalid-fallback', invalid);
 
       if (invalid) {
         if (announce && !announced.has(el)) {
@@ -412,6 +411,7 @@
         linkError(el, true);
         flagged.add(el);
       } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+        if (state && el.validity.valid) state.hasSubmittedInvalid = false;
         el.setAttribute('aria-invalid', 'false');
         linkError(el, false);
         flagged.delete(el);
@@ -420,36 +420,49 @@
           clearTimeout(announceTimer);
           announcer.textContent = '';
         }
+        if (
+          formStatus?.classList.contains('is-error') &&
+          [...form.elements].every((ctrl) => !ctrl.validity || ctrl.validity.valid)
+        ) {
+          formStatus.hidden = true;
+          formStatus.classList.remove('is-error');
+          formStatus.textContent = '';
+        }
       }
     };
 
     form.querySelectorAll('input, select, textarea').forEach((el) => {
-      if (el.name !== 'website') el.setAttribute('aria-invalid', 'false');
+      if (el.name !== 'website' && el.name !== 'botcheck') el.setAttribute('aria-invalid', 'false');
     });
 
     form.addEventListener('blur', (e) => {
-      const state = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+      const state = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false, hasSubmittedInvalid: false };
       state.hasBlurred = true;
       dirtyState.set(e.target, state);
       syncAria(e.target, true);
     }, true);
 
     form.addEventListener('input', (e) => {
-      const state = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+      const state = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false, hasSubmittedInvalid: false };
       state.hasInteracted = true;
       dirtyState.set(e.target, state);
       if (e.target.hasAttribute('aria-invalid')) syncAria(e.target);
     });
 
     form.addEventListener('change', (e) => {
-      const state = dirtyState.get(e.target) || { hasInteracted: true, hasBlurred: true };
+      const state = dirtyState.get(e.target) || { hasInteracted: true, hasBlurred: true, hasSubmittedInvalid: false };
       state.hasBlurred = true;
       dirtyState.set(e.target, state);
       syncAria(e.target, true);
     }, true);
 
     form.addEventListener('invalid', (e) => {
-      dirtyState.set(e.target, { hasInteracted: true, hasBlurred: true });
+      if (e.target.name === 'website' || e.target.name === 'botcheck') return;
+      const state = dirtyState.get(e.target) || { hasInteracted: true, hasBlurred: true, hasSubmittedInvalid: false };
+      state.hasInteracted = true;
+      state.hasBlurred = true;
+      state.hasSubmittedInvalid = true;
+      dirtyState.set(e.target, state);
       announced.add(e.target);
       syncAria(e.target);
     }, true);
@@ -459,7 +472,11 @@
 
     const clearContactChannelError = () => {
       telInput?.setCustomValidity('');
-      if (telInput) syncAria(telInput);
+      if (telInput) {
+        const telState = dirtyState.get(telInput);
+        if (telState) telState.hasSubmittedInvalid = false;
+        syncAria(telInput);
+      }
     };
     emailInput?.addEventListener('input', clearContactChannelError);
     telInput?.addEventListener('input', clearContactChannelError);
@@ -478,6 +495,11 @@
       }
 
       if (!form.checkValidity()) {
+        if (formStatus) {
+          formStatus.hidden = false;
+          formStatus.classList.add('is-error');
+          formStatus.textContent = 'Merci de compléter les champs indiqués en rouge ci-dessus avant d’envoyer.';
+        }
         const firstInvalid = form.querySelector(':invalid');
         firstInvalid?.focus();
         return;
@@ -495,7 +517,7 @@
       const message = String(data.get('message') || '').trim();
 
       const payload = {
-        access_key: String(data.get('access_key') || 'b4b9c2c3-71c1-4ae4-8bd9-2d0d72a4bf00'),
+        access_key: String(data.get('access_key') || 'b4b9c2c3-71e1-4ae4-8bd9-2d0d72a4bf00'),
         subject: `Demande mariage — ${prenom} ${nom} (${formule})`.trim(),
         from_name: `${prenom} ${nom}`.trim() || 'FrameOn Wedding',
         Nom: `${prenom} ${nom}`.trim(),
@@ -535,7 +557,8 @@
 
         form.reset();
         form.querySelectorAll('input, select, textarea').forEach((el) => {
-          if (el.name !== 'website' && el.type !== 'hidden' && el.type !== 'checkbox') {
+          dirtyState.delete(el);
+          if (el.name !== 'website' && el.name !== 'botcheck' && el.type !== 'hidden' && el.type !== 'checkbox') {
             el.classList.remove('user-invalid-fallback');
             el.setAttribute('aria-invalid', 'false');
             linkError(el, false);
@@ -546,7 +569,8 @@
           formStatus.hidden = false;
           formStatus.textContent = `Merci${prenom ? ` ${prenom}` : ''} ! Votre demande a bien été envoyée. Nous vous répondons très rapidement (vous pouvez aussi réserver un appel découverte de 30 min).`;
         }
-      } catch (_err) {
+      } catch (err) {
+        console.error('Contact form submission failed:', err);
         const subject = encodeURIComponent(`Demande mariage — ${prenom} ${nom} (${formule})`);
         const body = encodeURIComponent(
           `Bonjour,\n\nNom : ${prenom} ${nom}\nEmail : ${email}\nTéléphone : ${telephone}\nDate / Lieu : ${date}\nFormule souhaitée : ${formule}\nOptions : ${options}\n\nMessage :\n${message}`
@@ -556,7 +580,7 @@
           formStatus.classList.add('is-error');
           formStatus.textContent = "L'envoi automatique n'a pas abouti pour le moment. Vous pouvez réessayer ou ";
           const link = document.createElement('a');
-          link.href = `mailto:raphael@frameonws.com?subject=${subject}&body=${body}`;
+          link.href = `mailto:raphael@frameonws.com?cc=matthis@frameonws.com&subject=${subject}&body=${body}`;
           link.textContent = "l'envoyer directement par email";
           link.style.textDecoration = 'underline';
           link.style.fontWeight = '600';
