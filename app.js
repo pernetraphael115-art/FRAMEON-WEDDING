@@ -569,7 +569,15 @@
 
         if (formStatus) {
           formStatus.hidden = false;
-          formStatus.textContent = `Merci${prenom ? ` ${prenom}` : ''} ! Votre demande a bien été envoyée. Nous vous répondons très rapidement (vous pouvez aussi réserver un appel découverte de 30 min).`;
+          formStatus.classList.remove('is-error');
+          formStatus.textContent = '';
+          const title = document.createElement('strong');
+          title.className = 'form-status-title';
+          title.textContent = 'Demande bien reçue';
+          const copy = document.createTextNode(
+            'Merci pour votre message — Matthis & Raphaël vous contacteront d’ici peu.'
+          );
+          formStatus.append(title, copy);
         }
       } catch (err) {
         console.error('Contact form submission failed:', err);

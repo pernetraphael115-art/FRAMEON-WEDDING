@@ -1610,15 +1610,35 @@ p {
 }
 
 .form-status {
-  margin-block-start: 1rem;
-  padding: 1rem;
-  background: #ecf7f1;
-  color: var(--success);
+  margin-block-start: 1.15rem;
+  padding: 1rem 1.15rem;
+  background: #faf6ee;
+  border: 1px solid var(--gold-line);
+  border-inline-start: 3px solid var(--gold);
+  color: var(--ink);
   font-size: 0.925rem;
+  line-height: 1.55;
+}
+
+.form-status-title {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 400;
+  color: var(--ink);
+  margin-block-end: 0.2rem;
+}
+
+.form-status-title::before {
+  content: "✓ ";
+  color: var(--gold);
+  font-weight: 600;
 }
 
 .form-status.is-error {
   background: var(--error-bg);
+  border-color: rgba(180, 35, 24, 0.25);
+  border-inline-start: 3px solid var(--error);
   color: var(--error);
 }
 
