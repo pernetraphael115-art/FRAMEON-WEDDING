@@ -309,7 +309,9 @@
       updateQuoteSummary();
     };
     card.addEventListener('click', (e) => {
-      if (e.target.closest('button') !== btn && !e.target.closest('details')) selectCard();
+      if (e.target.closest('button') === btn) return;
+      if (e.target.closest('summary, a')) return;
+      selectCard();
     });
     btn?.addEventListener('click', selectCard);
   });
